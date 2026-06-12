@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.toast.SystemToast;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,7 +25,7 @@ public class PlayerEntityMixin {
     @Unique private static long lastShowBackup = 0;
 
     @Inject(method = "applyDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/damage/DamageTracker;onDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
-    private void onDamage(DamageSource source, float amount, CallbackInfo ci) {
+    private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfo ci) {
         PlayerEntity self = (PlayerEntity) (Object) this;
 
         float remainingHealth = self.getHealth() - amount;
