@@ -76,8 +76,8 @@ public class BackupActionScreen extends ConfirmScreen {
         Path worldPath = getCurrentWorldPath();
         if (worldPath == null || !BackupManager.hasBackup(worldPath.getFileName().toString())) return false;
 
-        Objects.requireNonNull(client.world).disconnect();
-        client.disconnect(new MessageScreen(Text.translatable("message.rolling_back")));
+        Objects.requireNonNull(client.world).disconnect(Text.translatable("message.rolling_back"));
+        client.disconnect(new MessageScreen(Text.translatable("message.rolling_back")), false);
 
         try {
             if (!BackupManager.rollback(worldPath)) return false;
