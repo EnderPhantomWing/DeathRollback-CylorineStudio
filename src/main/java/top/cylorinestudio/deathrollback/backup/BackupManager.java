@@ -1,7 +1,7 @@
 package top.cylorinestudio.deathrollback.backup;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -17,11 +17,11 @@ public class BackupManager {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static Path getBackupFilePath(String directoryName) {
-        return MinecraftClient.getInstance().runDirectory.toPath().resolve("DeathRollback").resolve("backups").resolve(directoryName + ".zip");
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("DeathRollback").resolve("backups").resolve(directoryName + ".zip");
     }
 
     public static Path toWorldPath(String worldName) {
-        return MinecraftClient.getInstance().runDirectory.toPath().resolve("saves").resolve(worldName);
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("saves").resolve(worldName);
     }
 
     public static void createBackup(Path worldDirectory) throws IOException {

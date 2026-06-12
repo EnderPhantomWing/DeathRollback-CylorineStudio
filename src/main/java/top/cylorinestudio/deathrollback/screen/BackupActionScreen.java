@@ -1,13 +1,13 @@
 package top.cylorinestudio.deathrollback.screen;
 
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.MessageScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import top.cylorinestudio.deathrollback.backup.BackupManager;
 
@@ -15,15 +15,15 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 public class BackupActionScreen extends ConfirmScreen {
-    private static final Text CREATE_BACKUP_TITLE = Text.translatable("backup_action.create_backup.title");
+    private static final Component CREATE_BACKUP_TITLE = Component.translatable("backup_action.create_backup.title");
     private static final String CREATE_BACKUP_BODY_KEY = "backup_action.create_backup.body";
 
-    private static final Text ROLL_BACK_TITLE = Text.translatable("backup_action.roll_back.title");
+    private static final Component ROLL_BACK_TITLE = Component.translatable("backup_action.roll_back.title");
     private static final String ROLL_BACK_BODY_KEY = "backup_action.roll_back.body";
 
     private Screen nextScreen;
 
-    protected BackupActionScreen(BooleanConsumer callback, Text title, Text message) {
+    protected BackupActionScreen(BooleanConsumer callback, Component title, Component message) {
         super(callback, title, message);
     }
 
@@ -31,20 +31,20 @@ public class BackupActionScreen extends ConfirmScreen {
         return new BackupActionScreen(wrapCallback(b -> {
             if (!b) return;
             backup();
-        }), CREATE_BACKUP_TITLE, Text.translatable(CREATE_BACKUP_BODY_KEY, health, threshold, interval));
+        }), CREATE_BACKUP_TITLE, Component.translatable(CREATE_BACKUP_BODY_KEY, health, threshold, interval));
     }
 
     public static BackupActionScreen rollback(float amount) {
         return new BackupActionScreen(wrapCallback(b -> {
             if (!b) return;
             rollback();
-        }), ROLL_BACK_TITLE, Text.translatable(ROLL_BACK_BODY_KEY, amount));
+        }), ROLL_BACK_TITLE, Component.translatable(ROLL_BACK_BODY_KEY, amount));
     }
 
     private static BooleanConsumer wrapCallback(BooleanConsumer callback) {
         return b -> {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client.currentScreen instanceof BackupActionScreen screen) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.screen instanceof BackupActionScreen screen) {
                 client.setScreen(null);
                 client.setScreen(screen.nextScreen);
             }
@@ -57,40 +57,40 @@ public class BackupActionScreen extends ConfirmScreen {
     }
 
     @Override
-    public void close() {
-        super.close();
-        if (nextScreen != null && this.client != null) {
-            this.client.setScreen(nextScreen);
+    public void onClose() {
+        super.onClose();
+        if (nextScreen != null) {
+            this.minecraft.setScreen(nextScreen);
         }
     }
 
     @Nullable
     public static Path getCurrentWorldPath() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null || client.getServer() == null || client.getServer().isRemote()) return null;
-        return BackupManager.toWorldPath(client.getServer().session.getDirectoryName());
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.getSingleplayerServer() == null || client.getSingleplayerServer().isPublished()) return null;
+        return BackupManager.toWorldPath(client.getSingleplayerServer().storageSource.getLevelId());
     }
 
     public static boolean rollback() {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Path worldPath = getCurrentWorldPath();
         if (worldPath == null || !BackupManager.hasBackup(worldPath.getFileName().toString())) return false;
 
-        Objects.requireNonNull(client.world).disconnect(Text.translatable("message.rolling_back"));
-        client.disconnect(new MessageScreen(Text.translatable("message.rolling_back")), false);
+        Objects.requireNonNull(client.level).disconnect(Component.translatable("message.rolling_back"));
+        client.disconnect(new GenericMessageScreen(Component.translatable("message.rolling_back")), false);
 
         try {
             if (!BackupManager.rollback(worldPath)) return false;
-            client.createIntegratedServerLoader().start(worldPath.getFileName().toString(), () -> {
+            client.createWorldOpenFlows().openWorld(worldPath.getFileName().toString(), () -> {
                 client.setScreen(null);
                 client.setScreen(new TitleScreen());
             });
         } catch (Exception e) {
             String message = e.getMessage() == null ? e.getClass().getName() : e.getMessage();
-            client.getToastManager().add(new SystemToast(
-                    SystemToast.Type.WORLD_BACKUP,
-                    Text.translatable("toast.rollback_failed"),
-                    Text.literal(message)
+            client.getToastManager().addToast(new SystemToast(
+                    SystemToast.SystemToastId.WORLD_BACKUP,
+                    Component.translatable("toast.rollback_failed"),
+                    Component.literal(message)
             ));
             return false;
         }
@@ -101,17 +101,17 @@ public class BackupActionScreen extends ConfirmScreen {
         Path worldPath = getCurrentWorldPath();
         if (worldPath == null) return false;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         try {
-            Objects.requireNonNull(client.getServer())
-                    .execute(() -> client.getServer().saveAll(false, true, false));
+            Objects.requireNonNull(client.getSingleplayerServer())
+                    .execute(() -> client.getSingleplayerServer().saveEverything(false, true, false));
             BackupManager.createBackup(worldPath);
         } catch (Exception e) {
             String message = e.getMessage() == null ? e.getClass().getName() : e.getMessage();
-            client.getToastManager().add(new SystemToast(
-                    SystemToast.Type.WORLD_BACKUP,
-                    Text.translatable("selectWorld.edit.backupFailed"),
-                    Text.literal(message)
+            client.getToastManager().addToast(new SystemToast(
+                    SystemToast.SystemToastId.WORLD_BACKUP,
+                    Component.translatable("selectWorld.edit.backupFailed"),
+                    Component.literal(message)
             ));
             return false;
         }

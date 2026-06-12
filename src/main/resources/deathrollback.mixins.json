@@ -6,8 +6,8 @@
     "mixins": [
     ],
     "client": [
-        "MinecraftClientMixin",
-        "PlayerEntityMixin"
+      "MinecraftMixin",
+      "PlayerMixin"
     ],
     "injectors": {
         "defaultRequire": 1

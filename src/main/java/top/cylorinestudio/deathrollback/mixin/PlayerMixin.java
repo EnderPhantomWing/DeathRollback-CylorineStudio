@@ -1,13 +1,9 @@
 package top.cylorinestudio.deathrollback.mixin;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.MessageScreen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,17 +16,17 @@ import top.cylorinestudio.deathrollback.screen.BackupActionScreen;
 
 import java.nio.file.Path;
 
-@Mixin(PlayerEntity.class)
-public class PlayerEntityMixin {
+@Mixin(Player.class)
+public class PlayerMixin {
     @Unique private static long lastShowBackup = 0;
 
-    @Inject(method = "applyDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/damage/DamageTracker;onDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
-    private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfo ci) {
-        PlayerEntity self = (PlayerEntity) (Object) this;
+    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatTracker;recordDamage(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+    private void onDamage(ServerLevel world, DamageSource source, float amount, CallbackInfo ci) {
+        Player self = (Player) (Object) this;
 
         float remainingHealth = self.getHealth() - amount;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         ModConfig config = DeathRollback.getInstance().getConfig();
         client.execute(() -> {
             Path worldPath = BackupActionScreen.getCurrentWorldPath();
